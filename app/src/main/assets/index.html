@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة العرض الذكية v2</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 30px 70px;display:flex;flex-direction:column;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#f8fafc;height:100vh;overflow:hidden;background:#090d16}
+.bg{position:fixed;inset:0;z-index:-2;background:linear-gradient(135deg,#0b1224,#0c2036 50%,#08111f)}
+.bg-slide{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.8s}
+.bg-slide.on{opacity:1}
+.ov{position:fixed;inset:0;z-index:-1;background:rgba(8,13,24,.82)}
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #ffffff29;gap:14px}
+.top h1{margin:0;font-size:28px}.brand{display:flex;align-items:center;gap:16px}.brand img{height:58px;max-width:200px;object-fit:contain;border-radius:10px}.top{flex:none}
+.clock{background:#0f172abf;border:1px solid #38bdf859;padding:6px 16px;border-radius:14px;text-align:left}
+.clock b{display:block;font-size:26px;color:#38bdf8}
+.clock span{font-size:13px;color:#e2e8f0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:3px solid transparent;border-radius:12px;padding:9px 18px;background:#0284c7;color:#fff;font-weight:700;font-size:17px}
+button:focus,input:focus,select:focus{outline:3px solid #fde047;outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}
+.card{background:#0f172abd;border:2px solid #ffffff24;border-radius:20px;padding:16px;display:flex;flex-direction:column;min-height:0;backdrop-filter:blur(8px)}
+.ch{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #ffffff1f}
+.ch h2{margin:0;font-size:21px;color:#7dd3fc}
+.badge{font-size:13px;padding:3px 11px;border-radius:99px;background:#0284c747;border:1px solid #38bdf8}
+.rates{flex:1;display:flex;flex-direction:column;gap:6px;overflow:hidden;justify-content:center}
+.rr{display:grid;grid-template-columns:1.5fr 1fr 1fr;align-items:center;background:#1e293bbf;padding:7px 12px;border-radius:11px;font-size:18px}
+.rr.h{background:none;color:#94a3b8;font-size:14px;padding:0 12px}
+.rr .v{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.code{font-size:12px;color:#38bdf8;background:#38bdf824;padding:1px 6px;border-radius:6px;margin-inline-start:6px}
+.man{color:#fbbf24;font-size:12px}
+.nb{background:linear-gradient(135deg,#0284c759,#0e749059);border:1px solid #38bdf880;border-radius:14px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nb small{color:#bae6fd;display:block}.nb b{font-size:19px}.nb .cd{font-size:20px;font-weight:800;color:#fde047;font-variant-numeric:tabular-nums}
+.pl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.pr{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;background:#1e293bb3;font-size:17px}
+.pr.act{background:#0284c7;font-weight:800}
+.pr span:last-child{font-variant-numeric:tabular-nums;font-size:19px}
+.ath{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-top:1px solid #ffffff1f;margin-top:10px;padding-top:8px;min-height:0;overflow:hidden}
+.zc{font-size:14px;color:#fbbf24;background:#f59e0b29;border:1px solid #fbbf2473;padding:3px 12px;border-radius:99px;margin-bottom:8px}
+.zt{margin:0;font-size:26px;line-height:1.65;font-weight:700;transition:opacity .6s}
+.zt.s1{font-size:22px}.zt.s2{font-size:18px}
+.zn{font-size:14px;color:#94a3b8;margin-top:6px}
+.tick{position:fixed;bottom:0;left:0;right:0;height:54px;background:#090d16f2;border-top:2px solid #0284c7;display:flex;align-items:center;padding:0 24px;gap:14px;z-index:20}
+.tag{background:#0284c7;padding:4px 14px;border-radius:8px;font-size:17px;font-weight:800;white-space:nowrap}
+.tw{flex:1;overflow:hidden;white-space:nowrap}
+.tm{display:inline-block;font-size:21px;animation:mq 30s linear infinite;animation-play-state:paused}
+@keyframes mq{from{transform:translateX(var(--w))}to{transform:translateX(calc(-1*var(--c)))}}
+.banner{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#065f46;border:2px solid #34d399;padding:12px 30px;border-radius:16px;font-size:24px;font-weight:800;display:none;z-index:60}
+/* settings */
+.mb{position:fixed;inset:0;background:#020617eb;display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
+.mb.open{display:flex}
+.mx{width:100%;max-width:980px;max-height:94vh;display:flex;flex-direction:column;background:#111827;border:2px solid #38bdf8;border-radius:20px;padding:18px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:#334155}.tabs button.on{background:#0284c7}
+.pane{overflow-y:auto;flex:1;padding:2px 4px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.row>label{min-width:150px;color:#cbd5e1}
+input,select{padding:8px 10px;border-radius:9px;border:1px solid #334155;background:#1e293b;font-size:16px}
+input[type=text],input:not([type]){flex:1;min-width:90px}
+input[type=number]{width:90px}input[type=checkbox]{width:24px;height:24px}
+.x{background:#b91c1c;padding:6px 12px}.ok{background:#10b981;color:#06281e}.g{background:#334155}.y{background:#f59e0b;color:#1f1300}
+h3{color:#7dd3fc;margin:14px 0 8px;font-size:18px}
+.note{font-size:14px;color:#94a3b8}
+.th{width:54px;height:40px;object-fit:contain;background:#fff;border-radius:6px}
+.foot{display:flex;justify-content:space-between;margin-top:10px}
+.ps{flex:none;display:flex;align-items:center;gap:14px;height:94px;margin-bottom:14px;background:#0f172abd;border:2px solid #ffffff24;border-radius:18px;padding:0 14px}
+.ps .tag{background:#fbbf24;color:#1f1300}
+.ph{flex:1;overflow:hidden;white-space:nowrap;direction:ltr;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.pt{display:inline-flex;animation:ph linear infinite;will-change:transform}
+@keyframes ph{from{transform:translateX(0)}to{transform:translateX(calc(-1*var(--w)))}}
+.pi{margin-right:22px;background:#fff;border-radius:16px;padding:6px 18px;display:flex;align-items:center;gap:12px;height:72px;color:#0f172a;direction:rtl}
+.pi img{height:56px;max-width:170px;object-fit:contain}
+.pi span{font-size:20px;font-weight:800}
+/* بصمة المصمم */
+.sig{display:flex;align-items:center;gap:9px;padding:3px 14px 3px 4px;border-inline-start:1px solid #ffffff2e;margin-inline-start:6px;direction:ltr;white-space:nowrap}
+.sig svg{width:36px;height:36px;flex:none}
+.sig .t{display:flex;flex-direction:column;line-height:1.05}
+.sig small{font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:#7d8aa3}
+.sig b{font-size:17px;letter-spacing:.6px;font-weight:800;background:linear-gradient(90deg,#e0f2fe,#38bdf8 55%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.splash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 45%,#10223d,#060a12 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .9s;direction:ltr}
+.splash.out{opacity:0;pointer-events:none}
+.splash svg{width:150px;height:150px;animation:pop 1.2s ease-out both}
+.splash b{font-size:46px;letter-spacing:3px;font-weight:800;background:linear-gradient(90deg,#e0f2fe,#38bdf8 55%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise 1.2s .3s ease-out both}
+.splash small{font-size:14px;letter-spacing:7px;color:#7d8aa3;text-transform:uppercase;animation:rise 1.2s .5s ease-out both}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M50 4 90 27v46L50 96 10 73V27Z" fill="url(#gM)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 11 83 30v40L50 89 17 70V30Z" fill="none" stroke="#ffffff55" stroke-width="1.2"/><path d="M36 71V30h18a12.5 12.5 0 0 1 0 25H36m18 0 14 16" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="71" cy="29" r="5.5" fill="url(#gG)"/></svg><b>RwwadMaan</b><small>Design &amp; Technology</small></div>
+<div class="bg" id="bg"></div><div class="ov"></div>
+<div class="banner" id="banner">حان الآن موعد أذان <span id="bn"></span></div>
+
+<header class="top">
+  <div class="brand"><img id="clogo" alt=""><h1 id="cname"></h1></div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <button id="openSet">⚙ الإعدادات (M)</button>
+    <div class="clock"><b id="ct">--:--:--</b><span id="cd">--</span></div>
+  </div>
+</header>
+
+<section class="ps"><span class="tag">شركاء النجاح</span><div class="ph" id="partner"></div></section>
+
+<main class="grid">
+  <section class="card">
+    <div class="ch"><h2>أسعار العملات</h2><span class="badge" id="rstat">مقابل الدينار (JOD)</span></div>
+    <div class="rates" id="rates"></div>
+  </section>
+  <section class="card">
+    <div class="ch"><h2>مواقيت الصلاة والأذكار</h2><span class="badge" id="cityB"></span></div>
+    <div class="nb"><div><small>الصلاة القادمة</small><b id="npn">--</b></div><div class="cd" id="npc">--:--:--</div></div>
+    <div class="pl" id="pl"></div>
+    <div class="ath"><div class="zc" id="zc"></div><p class="zt" id="zt"></p><div class="zn" id="zn"></div></div>
+  </section>
+</main>
+
+<footer class="tick"><span class="tag">إعلانات</span><div class="tw" id="tw"><div class="tm" id="tm"></div></div><div class="sig" title="Designed by RwwadMaan"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="gM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M50 4 90 27v46L50 96 10 73V27Z" fill="url(#gM)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 11 83 30v40L50 89 17 70V30Z" fill="none" stroke="#ffffff55" stroke-width="1.2"/><path d="M36 71V30h18a12.5 12.5 0 0 1 0 25H36m18 0 14 16" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="71" cy="29" r="5.5" fill="url(#gG)"/></svg><div class="t"><small>Designed by</small><b>RwwadMaan</b></div></div></footer>
+
+<div class="mb" id="mb"><div class="mx">
+  <div class="tabs" id="tabs"></div>
+  <div class="pane" id="pane"></div>
+  <div class="foot"><span class="note" id="msg"></span><button class="g" id="closeSet">إغلاق (Esc)</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='tvb2',RKEY='tvb2_rates',AKEY='tvb2_athkar';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const cname=c=>{try{return new Intl.DisplayNames(['ar'],{type:'currency'}).of(c)||c}catch{return c}};
+
+/* ---------- الحالة والحفظ ---------- */
+const DEF={
+  cur:['USD','EUR','GBP','SAR','AED','KWD','TRY','EGP'].map(c=>({code:c,name:cname(c),mode:'auto',buy:'',sell:''})),
+  spread:0.4, refreshMin:30,
+  ads:[{id:uid(),text:'أهلاً وسهلاً بكم • نسعد بخدمتكم طوال أيام الأسبوع',on:true},{id:uid(),text:'ألا بذكر الله تطمئن القلوب',on:true}],
+  adSpeed:70,
+  partners:[], partnerUp:1, partnerSpeed:90,
+  company:{name:'اسم الشركة',logo:''},
+  city:"Ma'an", country:'Jordan', method:3,
+  adhan:{on:true,voice:'tone',fajr:'',vol:0.9,offset:0,voices:[]},
+  athkarSec:20, bgSec:30, tab:'co'
+};
+let S;
+try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'));S.adhan=Object.assign({},DEF.adhan,S.adhan)}catch{S=structuredClone(DEF)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));msg('تم الحفظ ✓')}catch(e){msg('⚠ لا توجد مساحة كافية للحفظ')}}
+function msg(t){$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',3000)}
+
+/* ---------- IndexedDB لملفات الأذان (يوفر الذاكرة ولا يستخدم localStorage) ---------- */
+const db=new Promise(r=>{const q=indexedDB.open('tvb2',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+const idb=async(m,...a)=>{const d=await db;if(!d)return;return new Promise(r=>{const s=d.transaction('f',m==='get'?'readonly':'readwrite').objectStore('f');const q=s[m](...a);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})};
+
+/* ---------- العملات (أسعار عالمية + تعديل يدوي) ---------- */
+let R=null;try{R=JSON.parse(localStorage.getItem(RKEY))}catch{}
+async function fetchRates(){
+  try{
+    const j=await (await fetch('https://open.er-api.com/v6/latest/USD')).json();
+    if(j.rates&&j.rates.JOD){R={t:Date.now(),r:j.rates};try{localStorage.setItem(RKEY,JSON.stringify(R))}catch{}}
+  }catch{}
+  renderRates();
+}
+const mid=c=>R&&R.r[c]&&R.r.JOD?R.r.JOD/R.r[c]:null;
+const fmt=n=>n==null?'--':n.toFixed(4);
+function vals(c){
+  if(c.mode==='manual')return[c.buy||'--',c.sell||'--'];
+  const m=mid(c.code);if(m==null)return['--','--'];
+  const k=S.spread/200;return[fmt(m*(1-k)),fmt(m*(1+k))];
+}
+function renderRates(){
+  $('rates').innerHTML='<div class="rr h"><span>العملة</span><span style="text-align:center">شراء</span><span style="text-align:center">بيع</span></div>'+
+  S.cur.map(c=>{const[v1,v2]=vals(c);return`<div class="rr"><div>${c.name}<span class="code">${c.code}</span>${c.mode==='manual'?'<span class="man"> ✎</span>':''}</div><div class="v">${v1}</div><div class="v">${v2}</div></div>`}).join('');
+  $('rstat').textContent=R?'عالمي • '+new Date(R.t).toLocaleTimeString('ar-JO',{hour:'2-digit',minute:'2-digit'})+' • مقابل JOD':'لا توجد أسعار محفوظة';
+}
+
+/* ---------- الإعلانات: شريط واحد ---------- */
+function renderTicker(){
+  const t=S.ads.filter(a=>a.on&&a.text.trim()).map(a=>a.text.trim()).join('   ◆   ')||' ';
+  const tm=$('tm');tm.textContent=t;
+  requestAnimationFrame(()=>{
+    const w=tm.offsetWidth,c=$('tw').offsetWidth;
+    tm.style.setProperty('--w',w+'px');tm.style.setProperty('--c',c+'px');
+    tm.style.animationDuration=Math.max(10,(w+c)/S.adSpeed)+'s';
+    tm.style.animationPlayState='running';
+  });
+}
+
+/* ---------- الشركاء: شريط أفقي متحرك ---------- */
+let pgen=0;
+async function startPartner(){
+  const el=$('partner'),gen=++pgen;
+  if(!S.partners.length){el.innerHTML='<div class="note" style="direction:rtl;padding:26px 10px">أضف شعارات الشركاء من الإعدادات ← الشركاء</div>';return}
+  const set=S.partners.map(p=>`<div class="pi"><img src="${esc(p.logo)}" alt="">${p.name?`<span>${esc(p.name)}</span>`:''}</div>`).join('');
+  el.innerHTML=`<div class="pt" id="pt">${set}</div>`;
+  const tr=$('pt');
+  await Promise.all([...tr.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  if(gen!==pgen)return;
+  const w=tr.offsetWidth,cw=el.clientWidth;
+  if(!w)return;
+  tr.innerHTML=set.repeat(Math.ceil(cw/w)+2);
+  tr.style.setProperty('--w',w+'px');
+  tr.style.animationDuration=(w/S.partnerSpeed)+'s';
+  tr.style.animationDirection=S.partnerUp?'normal':'reverse';
+}
+function renderBrand(){
+  const c=S.company,l=$('clogo');
+  $('cname').textContent=c.name||'';
+  l.style.display=c.logo?'':'none';if(c.logo)l.src=c.logo;
+  document.title=c.name||'لوحة العرض';
+}
+/* ---------- الأذكار (مدمجة + تحديث ذاتي من الإنترنت) ---------- */
+const BUILTIN=[
+['تسبيح','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ'],
+['تسبيح','سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ'],
+['ذكر','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'],
+['ذكر','لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ'],
+['استغفار','أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ'],
+['صلاة على النبي ﷺ','اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ'],
+['دعاء','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'],
+['دعاء','رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي'],
+['دعاء','اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ'],
+['ذكر','حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ']
+].map(a=>({c:a[0],t:a[1]}));
+let ATH=BUILTIN;
+try{const c=JSON.parse(localStorage.getItem(AKEY));if(c&&c.items&&c.items.length)ATH=c.items.concat(BUILTIN)}catch{}
+async function updateAthkar(){
+  try{
+    const old=JSON.parse(localStorage.getItem(AKEY)||'null');
+    if(old&&Date.now()-old.t<7*864e5)return;
+    const d=await (await fetch('https://raw.githubusercontent.com/rn0x/Adhkar-json/main/adhkar.json')).json();
+    const items=[];
+    d.forEach(cat=>cat.array.forEach(z=>{if(z.text&&z.text.length<=300)items.push({c:cat.category,t:z.text.replace(/\s+/g,' ').trim(),n:z.count>1?'يُكرَّر '+z.count+' مرات':''})}));
+    if(items.length){localStorage.setItem(AKEY,JSON.stringify({t:Date.now(),items}));ATH=items.concat(BUILTIN)}
+  }catch{}
+}
+let zq=[];
+function nextZekr(){
+  if(!zq.length)zq=ATH.map((_,i)=>i).sort(()=>Math.random()-.5);
+  const z=ATH[zq.pop()],el=$('zt');
+  el.style.opacity=0;
+  setTimeout(()=>{
+    $('zc').textContent=z.c;el.textContent=z.t;$('zn').textContent=z.n||'';
+    el.className='zt'+(z.t.length>170?' s2':z.t.length>90?' s1':'');
+    el.style.opacity=1;
+  },500);
+}
+let zt;function startZekr(){clearInterval(zt);nextZekr();zt=setInterval(nextZekr,S.athkarSec*1000)}
+
+/* ---------- مواقيت الصلاة (شهر كامل محفوظ للعمل دون إنترنت) ---------- */
+let PT=[];const PN=[['Fajr','الفجر'],['Sunrise','الشروق'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
+const clean=s=>s.trim().slice(0,5);
+async function loadPrayers(){
+  const n=new Date(),m=n.getMonth()+1,y=n.getFullYear();
+  const key=`tvb2_pt_${S.city}_${S.country}_${S.method}_${y}_${m}`;
+  let month=null;try{month=JSON.parse(localStorage.getItem(key))}catch{}
+  if(!month){
+    try{
+      const u=`https://api.aladhan.com/v1/calendarByCity?city=${encodeURIComponent(S.city)}&country=${encodeURIComponent(S.country)}&method=${S.method}&month=${m}&year=${y}`;
+      const j=await (await fetch(u)).json();
+      month=j.data.map(d=>PN.map(p=>clean(d.timings[p[0]])));
+      Object.keys(localStorage).filter(k=>k.startsWith('tvb2_pt_')&&k!==key).forEach(k=>localStorage.removeItem(k));
+      localStorage.setItem(key,JSON.stringify(month));
+    }catch{}
+  }
+  if(month&&month[n.getDate()-1])PT=PN.map((p,i)=>({name:p[1],time:month[n.getDate()-1][i]}));
+  $('cityB').textContent=S.city+' / '+S.country;
+}
+
+/* ---------- الأذان التلقائي ---------- */
+let fired={},audio=null;
+async function playAdhan(isFajr,test){
+  const A=S.adhan;let id=(isFajr&&A.fajr)?A.fajr:A.voice,src=null;
+  if(id&&id!=='tone'){
+    const v=A.voices.find(x=>x.id===id);
+    if(v){if(v.url)src=v.url;else{const b=await idb('get',id);if(b)src=URL.createObjectURL(b)}}
+  }
+  stopAdhan();
+  if(src){audio=new Audio(src);audio.volume=A.vol;audio.play().catch(()=>tone())}else tone();
+}
+function stopAdhan(){if(audio){audio.pause();audio=null}}
+function tone(){ // نغمة احتياطية إذا لم يتوفر ملف صوت
+  try{const c=new AudioContext();[0,.9,1.8].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;g.gain.value=S.adhan.vol*.4;o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.6)})}catch{}
+}
+function banner(name){$('bn').textContent=name;$('banner').style.display='block';setTimeout(()=>$('banner').style.display='none',120000)}
+
+/* ---------- الساعة والعد التنازلي ---------- */
+function tick(){
+  const n=new Date();
+  $('ct').textContent=n.toLocaleTimeString('ar-JO',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('cd').textContent=n.toLocaleDateString('ar-JO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  if(!PT.length)return;
+  const cs=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();let ni=0,md=1e9;
+  PT.forEach((p,i)=>{const[h,m]=p.time.split(':').map(Number);let d=h*3600+m*60-cs;if(d<0)d+=86400;if(d<md){md=d;ni=i}});
+  $('npn').textContent=PT[ni].name;
+  $('npc').textContent=[md/3600|0,(md%3600)/60|0,md%60].map(v=>String(v).padStart(2,'0')).join(':');
+  $('pl').innerHTML=PT.map((p,i)=>`<div class="pr${i===ni?' act':''}"><span>${p.name}</span><span>${p.time}</span></div>`).join('');
+  // الأذان (يتجاوز الشروق)
+  if(S.adhan.on){
+    PT.forEach((p,i)=>{
+      if(i===1)return;
+      const[h,m]=p.time.split(':').map(Number);
+      const t=h*3600+m*60+S.adhan.offset*60,k=n.toDateString()+i;
+      if(cs>=t&&cs<t+5&&!fired[k]){fired[k]=1;banner(p.name);playAdhan(i===0)}
+    });
+  }
+}
+
+/* ---------- الخلفية ---------- */
+const BGS=['https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1280&q=70','https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1280&q=70','https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=1280&q=70'];
+let bi=0,bt;
+function initBg(){
+  $('bg').innerHTML=BGS.map((u,i)=>`<div class="bg-slide${i?'':' on'}" style="background-image:url('${u}')"></div>`).join('');
+  startBg();
+}
+function startBg(){clearInterval(bt);bt=setInterval(()=>{const s=document.querySelectorAll('.bg-slide');s[bi].classList.remove('on');bi=(bi+1)%s.length;s[bi].classList.add('on')},S.bgSec*1000)}
+
+/* ---------- الإعدادات ---------- */
+const TABS=[['co','الشركة'],['cur','العملات'],['ads','الإعلانات'],['par','الشركاء'],['adh','الأذان والمواقيت'],['gen','عام']];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function openSet(){$('mb').classList.add('open');drawSet();setTimeout(()=>$('tabs').firstChild.focus(),50)}
+function closeSet(){$('mb').classList.remove('open');save();renderBrand();renderRates();renderTicker();startPartner();startZekr();startBg();loadPrayers().then(tick);fetchRates();$('openSet').focus()}
+function drawSet(){
+  $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  const P=$('pane'),T=S.tab;
+  if(T==='co'){
+    P.innerHTML=`<div class="note">يظهر الاسم والشعار أعلى الشاشة.</div>
+    <div class="row"><label>اسم الشركة</label><input data-ck="name" value="${esc(S.company.name)}"></div>
+    <div class="row"><label>الشعار</label>${S.company.logo?`<img class="th" src="${S.company.logo}">`:'<span class="note">لا يوجد</span>'}<input type="file" id="clogof" accept="image/*"><button class="ok" data-a="setclogo">رفع الشعار</button>${S.company.logo?'<button class="x" data-a="delclogo">إزالة</button>':''}</div>`;
+  }
+  if(T==='cur'){
+    P.innerHTML=`<div class="note">الوضع «تلقائي» يجلب السعر العالمي ويطبّق الفرق بين الشراء والبيع. «يدوي» يثبّت السعر الذي تكتبه.</div>
+    <div class="row"><label>فرق الشراء/البيع %</label><input type="number" step="0.1" min="0" data-k="spread" value="${S.spread}"><label style="min-width:0">تحديث كل (دقيقة)</label><input type="number" min="5" data-k="refreshMin" value="${S.refreshMin}"><button class="g" data-a="refresh">تحديث الآن</button></div>
+    <h3>العملات المعروضة</h3>`+
+    S.cur.map((c,i)=>{const[v1,v2]=vals(c);return`<div class="row"><label>${c.name} (${c.code})</label>
+      <select data-i="${i}" data-f="mode"><option value="auto"${c.mode==='auto'?' selected':''}>تلقائي</option><option value="manual"${c.mode==='manual'?' selected':''}>يدوي</option></select>
+      <input data-i="${i}" data-f="buy" value="${c.mode==='manual'?esc(c.buy):v1}" ${c.mode==='auto'?'disabled':''} style="width:110px;flex:none">
+      <input data-i="${i}" data-f="sell" value="${c.mode==='manual'?esc(c.sell):v2}" ${c.mode==='auto'?'disabled':''} style="width:110px;flex:none">
+      <button class="g" data-a="up" data-i="${i}">▲</button><button class="g" data-a="dn" data-i="${i}">▼</button>
+      <button class="x" data-a="delcur" data-i="${i}">حذف</button></div>`}).join('')+
+    `<h3>إضافة عملة</h3><div class="row"><input id="newc" list="cl" placeholder="رمز العملة مثل CHF أو CAD" maxlength="3" style="text-transform:uppercase"><datalist id="cl">${R?Object.keys(R.r).map(k=>`<option value="${k}">`).join(''):''}</datalist><button class="ok" data-a="addcur">إضافة</button></div>`;
+  }
+  if(T==='ads'){
+    P.innerHTML=`<div class="note">كل إعلان يُدخل منفصلاً، وتظهر جميعها متتابعة في شريط واحد.</div>
+    <div class="row"><label>سرعة الشريط</label><select data-k="adSpeed">${[[40,'بطيء'],[70,'متوسط'],[110,'سريع']].map(o=>`<option value="${o[0]}"${S.adSpeed==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`+
+    S.ads.map((a,i)=>`<div class="row"><input type="checkbox" data-i="${i}" data-af="on"${a.on?' checked':''}><input data-i="${i}" data-af="text" value="${esc(a.text)}"><button class="x" data-a="delad" data-i="${i}">حذف</button></div>`).join('')+
+    `<button class="ok" data-a="addad">+ إعلان جديد</button>`;
+  }
+  if(T==='par'){
+    P.innerHTML=`<div class="note">تتحرك الشعارات باستمرار في شريط أفقي أسفل اسم الشركة، وكل شعار تضيفه يدخل في الشريط تلقائياً.</div>
+    <div class="row"><label>اتجاه الحركة</label><select data-k="partnerUp"><option value="1"${S.partnerUp?' selected':''}>من اليمين إلى اليسار</option><option value="0"${S.partnerUp?'':' selected'}>من اليسار إلى اليمين</option></select>
+    <label style="min-width:0">السرعة</label><select data-k="partnerSpeed">${[[50,'بطيء'],[90,'متوسط'],[140,'سريع']].map(o=>`<option value="${o[0]}"${S.partnerSpeed==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`+
+    S.partners.map((p,i)=>`<div class="row"><img class="th" src="${p.logo}"><input data-i="${i}" data-pf="name" value="${esc(p.name)}" placeholder="اسم الشريك"><button class="x" data-a="delpar" data-i="${i}">حذف</button></div>`).join('')+
+    `<h3>إضافة شريك</h3><div class="row"><input type="text" id="pname" placeholder="اسم الشريك"><input type="file" id="plogo" accept="image/*" multiple><button class="ok" data-a="addpar">إضافة</button></div><div class="note">يمكن اختيار عدة شعارات دفعة واحدة (يؤخذ الاسم من اسم الملف إن تُرك الحقل فارغاً). يُصغَّر الشعار تلقائياً لتوفير الذاكرة.</div>`;
+  }
+  if(T==='adh'){
+    const A=S.adhan,vo=(sel)=>`<option value="tone"${sel==='tone'?' selected':''}>نغمة تنبيه بسيطة</option>`+A.voices.map(v=>`<option value="${v.id}"${sel===v.id?' selected':''}>${esc(v.name)}</option>`).join('');
+    P.innerHTML=`<h3>المدينة (تُحسب المواقيت حسب موقعها)</h3>
+    <div class="row"><label>المدينة (إنجليزي)</label><input data-k="city" value="${esc(S.city)}"><label style="min-width:0">الدولة</label><input data-k="country" value="${esc(S.country)}"></div>
+    <div class="row"><label>طريقة الحساب</label><select data-k="method">${[[3,'رابطة العالم الإسلامي'],[23,'أوقاف الأردن'],[4,'أم القرى'],[5,'الهيئة المصرية'],[2,'أمريكا الشمالية'],[9,'الكويت'],[10,'قطر'],[13,'ديانت تركيا']].map(o=>`<option value="${o[0]}"${S.method==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
+    <h3>الأذان</h3>
+    <div class="row"><label>تشغيل الأذان تلقائياً</label><input type="checkbox" data-ak="on"${A.on?' checked':''}></div>
+    <div class="row"><label>صوت المؤذن</label><select data-ak="voice">${vo(A.voice)}</select></div>
+    <div class="row"><label>صوت أذان الفجر</label><select data-ak="fajr"><option value="">نفس الصوت العام</option>${A.voices.map(v=>`<option value="${v.id}"${A.fajr===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+    <div class="row"><label>مستوى الصوت</label><input type="range" min="0.1" max="1" step="0.1" data-ak="vol" value="${A.vol}"><label style="min-width:0">تقديم/تأخير (دقيقة)</label><input type="number" data-ak="offset" value="${A.offset}"></div>
+    <div class="row"><button data-a="testad">▶ تجربة الأذان</button><button class="g" data-a="stopad">■ إيقاف</button></div>
+    <h3>إضافة مؤذن</h3>
+    <div class="row"><input type="text" id="vname" placeholder="اسم المؤذن"><input type="file" id="vfile" accept="audio/*"><button class="ok" data-a="addvf">رفع ملف</button></div>
+    <div class="row"><input type="text" id="vurl" placeholder="أو رابط ملف mp3 مباشر"><button class="ok" data-a="addvu">إضافة رابط</button></div>
+    <div class="row">`+A.voices.map(v=>`<span class="badge">${esc(v.name)} ${v.url?'🌐':'💾'} <button class="x" style="padding:0 8px;font-size:14px" data-a="delv" data-id="${v.id}">×</button></span>`).join(' ')+`</div>`;
+  }
+  if(T==='gen'){
+    P.innerHTML=`<div class="row"><label>مدة تبديل الذكر (ثانية)</label><input type="number" min="5" data-k="athkarSec" value="${S.athkarSec}"></div>
+    <div class="row"><label>مدة تبديل الخلفية (ثانية)</label><input type="number" min="10" data-k="bgSec" value="${S.bgSec}"></div>
+    <div class="note">الأذكار: ${ATH.length} ذكراً (تتحدث تلقائياً من الإنترنت أسبوعياً وتُحفظ للعمل دون اتصال).</div>
+    <h3>نسخة احتياطية (يمكن حفظها على فلاش USB)</h3>
+    <div class="row"><button data-a="export">تصدير الإعدادات</button><input type="file" id="imp" accept=".json"><button class="g" data-a="import">استيراد</button></div>
+    <div class="row"><button class="y" data-a="reset">استعادة الافتراضي</button></div>`;
+  }
+}
+const num=(v,d)=>isNaN(+v)||v===''?d:+v;
+$('pane').addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.ck){S.company[d.ck]=t.value;renderBrand()}
+  else if(d.k){S[d.k]=t.tagName==='SELECT'||t.type==='number'||t.type==='range'?num(t.value,S[d.k]):t.value}
+  else if(d.ak){S.adhan[d.ak]=t.type==='checkbox'?t.checked:(t.type==='number'||t.type==='range'?num(t.value,0):t.value)}
+  else if(d.af==='on'||d.af==='text'){S.ads[d.i][d.af]=t.type==='checkbox'?t.checked:t.value}
+  else if(d.pf){S.partners[d.i].name=t.value}
+  else if(d.f){
+    const c=S.cur[d.i];
+    if(d.f==='mode'){if(t.value==='manual'){const v=vals(c);c.buy=v[0];c.sell=v[1]}c.mode=t.value;drawSet()}
+    else c[d.f]=t.value.trim();
+  }
+  save();
+});
+$('pane').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==='refresh'){await fetchRates();drawSet();msg(R?'تم التحديث':'تعذر الاتصال');return}
+  if(a==='setclogo'){const f=$('clogof').files[0];if(!f){msg('اختر صورة الشعار');return}S.company.logo=await shrink(f);renderBrand()}
+  if(a==='delclogo'){S.company.logo='';renderBrand()}
+  if(a==='delcur')S.cur.splice(i,1);
+  if(a==='up'&&i>0)[S.cur[i-1],S.cur[i]]=[S.cur[i],S.cur[i-1]];
+  if(a==='dn'&&i<S.cur.length-1)[S.cur[i+1],S.cur[i]]=[S.cur[i],S.cur[i+1]];
+  if(a==='addcur'){
+    const c=$('newc').value.trim().toUpperCase();
+    if(c.length!==3||c==='JOD'||S.cur.some(x=>x.code===c)){msg('رمز غير صالح أو مكرر');return}
+    if(R&&!R.r[c]){msg('العملة غير متوفرة في المصدر العالمي');return}
+    S.cur.push({code:c,name:cname(c),mode:'auto',buy:'',sell:''});
+  }
+  if(a==='addad')S.ads.push({id:uid(),text:'',on:true});
+  if(a==='delad')S.ads.splice(i,1);
+  if(a==='delpar')S.partners.splice(i,1);
+  if(a==='addpar'){
+    const fs=[...$('plogo').files];if(!fs.length){msg('اختر صورة الشعار');return}
+    for(const f of fs)S.partners.push({id:uid(),name:(fs.length===1&&$('pname').value.trim())||f.name.replace(/\.[^.]+$/,''),logo:await shrink(f)});
+  }
+  if(a==='addvf'){
+    const f=$('vfile').files[0];if(!f){msg('اختر ملف صوت');return}
+    const id=uid();await idb('put',f,id);
+    S.adhan.voices.push({id,name:$('vname').value.trim()||f.name});
+  }
+  if(a==='addvu'){
+    const u=$('vurl').value.trim();if(!/^https?:\/\//.test(u)){msg('رابط غير صالح');return}
+    S.adhan.voices.push({id:uid(),name:$('vname').value.trim()||'مؤذن (رابط)',url:u});
+  }
+  if(a==='delv'){const id=b.dataset.id;S.adhan.voices=S.adhan.voices.filter(v=>v.id!==id);idb('delete',id);if(S.adhan.voice===id)S.adhan.voice='tone';if(S.adhan.fajr===id)S.adhan.fajr=''}
+  if(a==='testad'){playAdhan(false,true);return}
+  if(a==='stopad'){stopAdhan();return}
+  if(a==='export'){if(window.Android&&Android.saveBackup){msg(Android.saveBackup(JSON.stringify(S)));return}const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='tv_board_backup.json';l.click();return}
+  if(a==='import'){
+    const f=$('imp').files[0];if(!f){msg('اختر ملف النسخة');return}
+    try{S=Object.assign(structuredClone(DEF),JSON.parse(await f.text()));save();msg('تم الاستيراد ✓')}catch{msg('ملف غير صالح')}
+  }
+  if(a==='reset'){if(confirm('استعادة كل الإعدادات الافتراضية؟')){S=structuredClone(DEF)}else return}
+  save();drawSet();
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.tab;drawSet();document.querySelector(`[data-tab="${S.tab}"]`).focus()}});
+function shrink(f){return new Promise((r,j)=>{const im=new Image();im.onerror=j;im.onload=()=>{const k=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/png'))};im.src=URL.createObjectURL(f)})}
+
+window.tvBack=()=>{if($('mb').classList.contains('open')){closeSet();return true}return false};
+$('openSet').onclick=openSet;$('closeSet').onclick=closeSet;
+document.addEventListener('keydown',e=>{
+  const open=$('mb').classList.contains('open');
+  if(e.key==='Escape'||e.key==='Backspace'&&open&&!/INPUT|SELECT/.test(document.activeElement.tagName)){if(open){e.preventDefault();closeSet()}}
+  else if(!open&&(e.key==='m'||e.key==='M'||e.key==='ContextMenu'||e.key==='F1')){e.preventDefault();openSet()}
+  else if(!open&&e.key==='Enter'&&document.activeElement===document.body)openSet();
+});
+
+/* ---------- التشغيل ---------- */
+setTimeout(()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),1000)},2600);
+initBg();renderBrand();renderRates();renderTicker();startPartner();startZekr();
+loadPrayers().then(tick);fetchRates();updateAthkar();
+setInterval(tick,1000);
+setInterval(fetchRates,Math.max(5,S.refreshMin)*60000);
+setInterval(loadPrayers,6*3600000);
+addEventListener('resize',()=>{renderTicker();startPartner()});
+</script>
+</body>
+</html>
