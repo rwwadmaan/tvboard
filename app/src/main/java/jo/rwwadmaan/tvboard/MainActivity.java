@@ -19,11 +19,22 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements RemoteServer.Host {
+    private RemoteServer server;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private long lastBack = 0;
@@ -45,8 +56,14 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
 
+        File media = new File(getFilesDir(), "media");
+        media.mkdirs();
+        server = new RemoteServer(this, media);
+        server.start();
+
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/files/media/", new WebViewAssetLoader.InternalStoragePathHandler(this, media))
                 .build();
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -92,10 +109,99 @@ public class MainActivity extends Activity {
                 }
                 return any ? out.toString() : "تعذر الحفظ";
             }
+
+            /**
+             * جلب صفحة نشرة البنك المركزي الأردني (يُسمح بموقع البنك فقط) خارج قيود CORS،
+             * ثم تسليم النص للواجهة عبر window.nativeFetchDone.
+             */
+            @JavascriptInterface
+            public void fetchUrl(final String url, final String id) {
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        String body = "";
+                        try {
+                            if (!url.startsWith("https://www.cbj.gov.jo/")) throw new Exception("host not allowed");
+                            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                            c.setConnectTimeout(15000);
+                            c.setReadTimeout(20000);
+                            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) TVBoard");
+                            c.setRequestProperty("Accept-Language", "en");
+                            InputStream in = c.getInputStream();
+                            ByteArrayOutputStream o = new ByteArrayOutputStream();
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = in.read(buf)) > 0 && o.size() < 3000000) o.write(buf, 0, n);
+                            in.close();
+                            body = o.toString("UTF-8");
+                        } catch (Exception e) {
+                            body = "";
+                        }
+                        final String res = body;
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                web.evaluateJavascript("window.nativeFetchDone(" + JSONObject.quote(id) + "," + JSONObject.quote(res) + ")", null);
+                            }
+                        });
+                    }
+                }).start();
+            }
+
+            /** يستقبل الإعدادات الحالية من الواجهة ليقدّمها لصفحة الكمبيوتر */
+            @JavascriptInterface
+            public void setConfig(String json) {
+                server.setConfig(json);
+            }
+
+            /** عنوان صفحة التحكم من الكمبيوتر */
+            @JavascriptInterface
+            public String getRemoteInfo() {
+                return "http://" + localIp() + ":" + (server.port == 0 ? 8080 : server.port);
+            }
         }, "Android");
 
         web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         web.requestFocus();
+    }
+
+    // ---- RemoteServer.Host ----
+    @Override
+    public void applyConfig(final String json) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                web.evaluateJavascript("window.applyRemote(" + JSONObject.quote(json) + ")", null);
+            }
+        });
+    }
+
+    @Override
+    public void command(final String cmd) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                web.evaluateJavascript("window.remoteCmd&&remoteCmd(" + JSONObject.quote(cmd) + ")", null);
+            }
+        });
+    }
+
+    @Override
+    public android.content.res.AssetManager assets() {
+        return getAssets();
+    }
+
+    private static String localIp() {
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "عنوان-التلفاز";
     }
 
     @Override
@@ -130,6 +236,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (server != null) server.close();
         if (web != null) web.destroy();
         super.onDestroy();
     }
