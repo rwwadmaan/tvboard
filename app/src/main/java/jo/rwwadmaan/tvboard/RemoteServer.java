@@ -15,6 +15,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -36,7 +37,15 @@ public class RemoteServer extends Thread {
     private final File mediaDir;
     private ServerSocket server;
     private volatile String config = "{}";
-    private volatile String pin = "1234";
+
+    // كلمة المرور تُخزَّن مُشفَّرة فقط (SHA-256 ملحَّح، 5000 دورة) وتطابق خوارزمية الواجهة تماماً
+    private static final String DEF_SALT = "tvb2-default-salt-9d1f";
+    private static final String DEF_HASH = "51b0247bfa69e6a1428b9a982d09e042418f9d585429b7409fd7a492526c481a";
+    private volatile String salt = DEF_SALT;
+    private volatile String hash = DEF_HASH;
+    private String okPw = null;      // آخر كلمة مرور صحيحة (تسريع الطلبات المتتالية)
+    private int fails = 0;
+    private long lockUntil = 0;
     public volatile int port = 0;
 
     public RemoteServer(Host host, File mediaDir) {
@@ -48,10 +57,52 @@ public class RemoteServer extends Thread {
 
     public void setConfig(String json) {
         config = json;
-        try {
-            pin = new JSONObject(json).optString("remotePin", "1234");
-        } catch (Exception ignored) {
+        synchronized (this) {
+            okPw = null;
+            try {
+                JSONObject o = new JSONObject(json).optJSONObject("pw");
+                if (o != null && o.optString("s").length() > 0 && o.optString("h").length() > 0) {
+                    salt = o.getString("s");
+                    hash = o.getString("h");
+                } else {
+                    salt = DEF_SALT;
+                    hash = DEF_HASH;
+                }
+            } catch (Exception ignored) {
+            }
         }
+    }
+
+    static String hashPw(String salt, String pw) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] h = md.digest((salt + ":" + pw).getBytes(StandardCharsets.UTF_8));
+            for (int i = 0; i < 5000; i++) h = md.digest(h);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b & 0xff));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 0 = صحيحة، 1 = خاطئة، 2 = محظور مؤقتاً بعد محاولات كثيرة */
+    private synchronized int auth(String pw) {
+        long now = System.currentTimeMillis();
+        if (now < lockUntil) return 2;
+        if (pw == null || pw.isEmpty()) return 1;
+        if (pw.equals(okPw)) return 0;
+        if (hashPw(salt, pw).equals(hash)) {
+            okPw = pw;
+            fails = 0;
+            return 0;
+        }
+        if (++fails >= 5) {
+            fails = 0;
+            lockUntil = now + 300000;
+            return 2;
+        }
+        return 1;
     }
 
     @Override
@@ -131,8 +182,11 @@ public class RemoteServer extends Thread {
             if (method.equals("GET") && (path.equals("/") || path.equals("/index.html"))) {
                 serveIndex(s);
             } else if (path.startsWith("/api/")) {
-                if (!pin.equals(h.get("x-pin"))) {
-                    send(s, 401, "text/plain", "pin".getBytes());
+                int a = auth(h.get("x-pin"));
+                if (a == 2) {
+                    send(s, 429, "text/plain", "locked".getBytes());
+                } else if (a == 1) {
+                    send(s, 401, "text/plain", "pw".getBytes());
                 } else {
                     route(s, method, path, query, body);
                 }
