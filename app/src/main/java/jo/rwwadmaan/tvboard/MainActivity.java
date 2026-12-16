@@ -55,6 +55,7 @@ public class MainActivity extends Activity implements RemoteServer.Host {
         s.setMediaPlaybackRequiresUserGesture(false);    // تشغيل الأذان تلقائياً دون لمس
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); // السماح بروابط الأذان http:// أيضاً
 
         File media = new File(getFilesDir(), "media");
         media.mkdirs();

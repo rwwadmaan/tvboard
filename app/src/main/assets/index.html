@@ -136,6 +136,23 @@ h3{color:#7dd3fc;margin:14px 0 8px;font-size:18px}
 .ct{display:flex;align-items:center;gap:10px;background:#0f172abf;border:1px solid #38bdf859;border-radius:14px;padding:3px 18px;font-size:32px}
 .ct small{color:#7dd3fc;font-size:21px}.ct b{font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .ct.cq{border-color:#fbbf24aa}.ct.cq small{color:#fbbf24;font-weight:800;font-size:25px}
+/* ===== ترتيب الشريط العلوي: الاسم | الأرقام | الشعار | CliQ | الساعة ===== */
+.top{column-gap:46px}
+.top .hr{grid-column:1;justify-self:stretch;justify-content:space-between;display:flex;align-items:center;gap:30px}
+.top>div.hl{justify-self:stretch;justify-content:space-between}
+.cqb:empty+.clock{margin-inline-start:auto}
+.nums{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:106px}
+.nums:empty{display:none}
+.hl{display:flex;flex-direction:row;align-items:center;gap:28px}
+.cqb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:106px;padding:6px 26px;background:#0f172abf;border:2px solid #fbbf24aa;border-radius:16px}
+.cqb:empty{display:none}
+.cqr{display:flex;gap:12px;align-items:baseline;direction:ltr;white-space:nowrap}
+.cqr b{color:#fbbf24;font-weight:800;font-size:25px;letter-spacing:1px;min-width:98px;text-align:left}
+.cqr span{font-size:32px;font-weight:800;letter-spacing:.5px}
+.clock{min-height:106px;display:flex;flex-direction:column;justify-content:center}
+.hv{display:flex;gap:8px;margin:8px 0 14px}
+.hvb{flex:1;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 6px;text-align:center;font-size:15px;overflow:hidden}
+.hvb small{display:block;color:#7dd3fc;font-size:12px}.hvb.g{border-color:#fbbf24aa}.hvb.g small{color:#fbbf24}
 /* ===== نافذة كلمة المرور ===== */
 .lock{position:fixed;inset:0;background:#020617f2;display:none;align-items:center;justify-content:center;z-index:300}
 .lock.open{display:flex}
@@ -156,15 +173,16 @@ body.remote .mb{position:absolute}
 <div class="bg" id="bg"></div><div class="ov"></div>
 <div class="lock" id="lock"><div class="lk"><h2 id="lkt">أدخل كلمة المرور</h2><input type="password" id="lkp" autocomplete="off" placeholder="كلمة المرور"><div class="lke" id="lke"></div><div class="row" style="justify-content:center"><button id="lko" class="ok">دخول</button><button id="lkc" class="g">إلغاء</button></div></div></div>
 <div class="rhint" id="rhint"></div>
+<div class="rhint" id="toast"></div>
 <div class="banner" id="banner">حان الآن موعد أذان <span id="bn"></span></div>
 
 <header class="top">
-  <div class="bname"><h1 id="cname"></h1><div class="cts" id="cts"></div></div>
+  <div class="hr"><h1 id="cname"></h1><div class="nums" id="nums"></div></div>
   <img id="clogo" alt="">
   <div class="hl">
     <button id="openSet" style="display:none"></button>
+    <div class="cqb" id="cqb"></div>
     <div class="clock"><b id="ct">--:--:--</b><span id="cd">--</span></div>
-    <div class="cts" id="ctsq"></div>
   </div>
 </header>
 
@@ -236,20 +254,20 @@ const DEF={
   ads:[{id:uid(),text:'أهلاً وسهلاً بكم • نسعد بخدمتكم طوال أيام الأسبوع',on:true},{id:uid(),text:'ألا بذكر الله تطمئن القلوب',on:true}],
   adSpeed:70,
   rateRows:6, rateSpeed:40, partners:[], partnerUp:1, partnerSpeed:90,
-  company:{name:'اسم الشركة',logo:'',landline:'',mobile:'',cliq:''},
+  company:{name:'اسم الشركة',logo:'',landline:'',mobile:'',cliq:'',cliqName:''},
   city:"Ma'an", country:'Jordan', method:3, lat:30.196, lon:35.734,
-  adhan:{on:true,voice:'tone',fajr:'',vol:0.9,offset:0,voices:[]},
+  adhan:{on:true,voice:'default',fajr:'',vol:0.9,offset:0,voices:[]},
   athkarSec:20, bgSec:30, partnersLabel:'شركاء', h12:true, showSrc:true, showArrows:true, remoteHint:true, bgBuiltin:true, bgImgs:[], bgUrls:[], pw:structuredClone(DEF_PW), adRtl:0, tab:'co'
 };
 let S;
-try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'));S.adhan=Object.assign({},DEF.adhan,S.adhan);if(S.refreshMin===30)S.refreshMin=360}catch{S=structuredClone(DEF)}
+try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'));S.adhan=Object.assign({},DEF.adhan,S.adhan);if(S.refreshMin===30)S.refreshMin=360;if(!S.mig){S.mig=1;if(S.adhan.voice==='tone')S.adhan.voice='default'}}catch{S=structuredClone(DEF)}
 let rsT;
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S));msg('تم الحفظ ✓')}catch(e){msg('⚠ لا توجد مساحة كافية للحفظ')}
   if(REMOTE){clearTimeout(rsT);rsT=setTimeout(pushRemote,500)}
   else if(window.Android&&Android.setConfig){try{Android.setConfig(JSON.stringify(S))}catch{}}
 }
-function msg(t){$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',3000)}
+let mT;function msg(t){$('msg').textContent=t;clearTimeout(mT);mT=setTimeout(()=>$('msg').textContent='',t.length>40?8000:3000)}
 
 /* ---------- IndexedDB لملفات الأذان (يوفر الذاكرة ولا يستخدم localStorage) ---------- */
 const db=new Promise(r=>{const q=indexedDB.open('tvb2',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
@@ -257,6 +275,7 @@ const idb=async(m,...a)=>{const d=await db;if(!d)return;return new Promise(r=>{c
 
 /* ---------- العملات (أسعار عالمية + تعديل يدوي) ---------- */
 let R=null;try{R=JSON.parse(localStorage.getItem(RKEY))}catch{}
+let KM='';
 const RT={};
 function retryLater(k,fn,ms){if(RT[k])return;RT[k]=setTimeout(()=>{delete RT[k];fn()},ms)}
 const RATE_SRC=[
@@ -395,7 +414,9 @@ let pgen=0;
 async function startPartner(){
   const el=$('partner'),gen=++pgen;
   if(!S.partners.length){el.innerHTML='<div class="note" style="direction:rtl;padding:26px 10px">أضف شعارات الشركاء من الإعدادات ← الشركاء</div>';return}
-  const set=S.partners.map(p=>`<div class="pi"><img src="${esc(p.logo)}" alt="">${p.name?`<span>${esc(p.name)}</span>`:''}</div>`).join('');
+  const vis=S.partners.filter(p=>!p.hide);
+  if(!vis.length){el.innerHTML='';return}
+  const set=vis.map(p=>`<div class="pi"><img src="${esc(p.logo)}" alt="">${p.name?`<span>${esc(p.name)}</span>`:''}</div>`).join('');
   el.innerHTML=`<div class="pt" id="pt">${set}</div>`;
   const tr=$('pt');
   await Promise.all([...tr.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
@@ -412,8 +433,9 @@ function renderBrand(){
   $('cname').textContent=c.name||'';
   const pl=$('plabel');pl.textContent=S.partnersLabel||'';pl.style.display=S.partnersLabel?'':'none';
   const chip=(l,v,cls)=>v&&String(v).trim()?`<span class="ct${cls||''}"><small>${l}</small><b dir="ltr">${esc(String(v).trim())}</b></span>`:'';
-  $('cts').innerHTML=chip('هاتف',c.landline)+chip('موبايل',c.mobile);
-  $('ctsq').innerHTML=chip('CliQ',c.cliq,' cq');
+  $('nums').innerHTML=chip('هاتف',c.landline)+chip('موبايل',c.mobile);
+  const q=String(c.cliq||'').trim(),qn=String(c.cliqName||'').trim(),qr=(l,v)=>`<div class="cqr"><b>${l} :</b><span>${esc(v)}</span></div>`;
+  $('cqb').innerHTML=(q?qr('CLIQ',q):'')+(qn?qr('NAME',qn):'');
   l.style.display=c.logo?'':'none';if(c.logo)l.src=c.logo;
   document.title=c.name||'لوحة العرض';
 }
@@ -443,13 +465,14 @@ async function updateAthkar(){
   }catch{}
 }
 let zq=[];
+function fitZekr(){const a=document.querySelector('.ath'),z=$('zt');let f=36;z.style.fontSize=f+'px';while(a.scrollHeight>a.clientHeight+1&&f>15){f-=2;z.style.fontSize=f+'px'}}
 function nextZekr(){
   if(!zq.length)zq=ATH.map((_,i)=>i).sort(()=>Math.random()-.5);
   const z=ATH[zq.pop()],el=$('zt');
   el.style.opacity=0;
   setTimeout(()=>{
     $('zc').textContent=z.c;el.textContent=z.t;$('zn').textContent=z.n||'';
-    el.className='zt'+(z.t.length>170?' s2':z.t.length>90?' s1':'');
+    el.className='zt';fitZekr();
     el.style.opacity=1;
   },500);
 }
@@ -506,18 +529,68 @@ async function loadPrayers(){
 
 /* ---------- الأذان التلقائي ---------- */
 let fired={},audio=null;
-async function playAdhan(isFajr,test){
-  const A=S.adhan;let id=(isFajr&&A.fajr)?A.fajr:A.voice,src=null;
-  if(id&&id!=='tone'){
-    const v=A.voices.find(x=>x.id===id);
-    if(v){if(v.url)src=v.url;else{const b=await idb('get',id);if(b)src=URL.createObjectURL(b)}}
-  }
-  stopAdhan();
-  if(src){audio=new Audio(src);audio.volume=A.vol;audio.play().catch(()=>tone())}else tone();
+const DEFAULT_ADHAN='adhan_default.mp3',DEFAULT_ADHAN_NAME='أحمد الكوردي (الافتراضي)';
+const MIMES={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',webm:'audio/webm'};
+const mimeOf=f=>(f.type&&/^audio\//.test(f.type))?f.type:(MIMES[(f.name||'').split('.').pop().toLowerCase()]||'audio/mpeg'); // ملفات الهاتف قد تأتي بلا نوع
+function audioErr(e){
+  const c=typeof e==='number'?e:(e&&e.code),n=e&&e.name;
+  if(n==='NotAllowedError')return 'منع النظام التشغيل التلقائي للصوت';
+  if(c===2)return 'تعذر الاتصال بالرابط (تأكد من الإنترنت ومن صحة الرابط)';
+  if(c===3)return 'الملف تالف أو غير مكتمل';
+  if(c===4||n==='NotSupportedError')return 'الصيغة غير مدعومة، أو الرابط لا يشير إلى ملف صوت مباشر (mp3)';
+  if(c==='timeout')return 'انتهت مهلة التحميل';
+  return 'خطأ غير معروف'+(n?' ('+n+')':'');
 }
-function stopAdhan(){if(audio){audio.pause();audio=null}}
-function tone(){ // نغمة احتياطية إذا لم يتوفر ملف صوت
+function probeAudio(src,ms=20000){return new Promise(res=>{
+  const a=new Audio();let done=false;
+  const fin=r=>{if(done)return;done=true;clearTimeout(t);a.onloadedmetadata=a.onerror=null;try{a.removeAttribute('src');a.load()}catch{}res(r)};
+  const t=setTimeout(()=>fin({ok:false,code:'timeout'}),ms);
+  a.preload='metadata';a.onloadedmetadata=()=>fin({ok:true,dur:a.duration});a.onerror=()=>fin({ok:false,code:a.error?a.error.code:0});
+  a.src=src;try{a.load()}catch{}
+})}
+const fmtDur=d=>isFinite(d)?Math.floor(d/60)+':'+String(Math.floor(d%60)).padStart(2,'0'):'';
+function voiceName(id){return id==='default'?DEFAULT_ADHAN_NAME:(id==='tone'||!id)?'نغمة تنبيه بسيطة':((S.adhan.voices.find(v=>v.id===id)||{}).name||'؟')}
+async function voiceSrc(id){
+  if(id==='default')return{src:DEFAULT_ADHAN};
+  if(!id||id==='tone')return{src:null};
+  const v=S.adhan.voices.find(x=>x.id===id);
+  if(!v)return{src:null,why:'المؤذن المختار غير موجود'};
+  if(v.url)return{src:v.url};
+  const b=await idb('get',id);
+  return b?{src:URL.createObjectURL(b)}:{src:null,why:'الملف غير محفوظ في ذاكرة الجهاز، أعد رفعه'};
+}
+let lastAdhan={ok:null,why:'',t:0,voice:''};
+async function playAdhan(isFajr,test){
+  const A=S.adhan,id=(isFajr&&A.fajr)?A.fajr:A.voice;
+  stopAdhan();
+  const vs=await voiceSrc(id);let why=vs.why||'';
+  if(vs.src){
+    try{
+      const a=new Audio();a.preload='auto';a.volume=A.vol;audio=a;
+      const bad=new Promise(r=>{a.onerror=()=>r({code:a.error?a.error.code:0})}),slow=new Promise(r=>setTimeout(()=>r({code:'timeout'}),25000));
+      a.src=vs.src;
+      const r=await Promise.race([a.play().then(()=>'ok'),bad,slow]);
+      if(r==='ok'){lastAdhan={ok:true,why:'',t:Date.now(),voice:id};try{localStorage.setItem('tvb2_adlog',JSON.stringify(lastAdhan))}catch{}return true}
+      why=audioErr(r.code);
+    }catch(e){why=audioErr(e)}
+  }
+  lastAdhan={ok:false,why:why||'لا يوجد ملف صوت مختار',t:Date.now(),voice:id};
+  try{localStorage.setItem('tvb2_adlog',JSON.stringify(lastAdhan))}catch{}
+  tone();return false;
+}
+function stopAdhan(){if(audio){try{audio.pause();audio.removeAttribute('src');audio.load()}catch{}audio=null}}
+function tone(){ // نغمة احتياطية إذا تعذر تشغيل ملف الصوت
   try{const c=new AudioContext();[0,.9,1.8].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;g.gain.value=S.adhan.vol*.4;o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.6)})}catch{}
+}
+function toast(t,ms){const h=$('toast');h.textContent=t;h.style.display='block';clearTimeout(h._t);h._t=setTimeout(()=>h.style.display='none',ms||9000)}
+async function testAdhan(){
+  const ok=await playAdhan(false,true);
+  toast(ok?'جارٍ تشغيل الأذان: '+voiceName(lastAdhan.voice):'تعذر تشغيل «'+voiceName(lastAdhan.voice)+'»: '+lastAdhan.why+' — شُغّلت النغمة البسيطة بدلاً منه',10000);
+  if($('adlog'))$('adlog').textContent=adLogText();
+}
+function adLogText(){
+  let l=lastAdhan;if(!l.t){try{l=JSON.parse(localStorage.getItem('tvb2_adlog'))||l}catch{}}
+  return l.t?(l.ok?'آخر تشغيل: نجح ✓ ('+voiceName(l.voice)+')':'آخر تشغيل: فشل ✗ — '+l.why):'لم يُجرَّب الأذان بعد';
 }
 function banner(name){$('bn').textContent=name;$('banner').style.display='block';setTimeout(()=>$('banner').style.display='none',120000)}
 
@@ -547,7 +620,7 @@ function tick(){
 /* ---------- الخلفية (تعمل دون إنترنت: مدمجة + صور المستخدم) ---------- */
 const BGCOL=[['#0b2a4a','#0a1224','#38bdf8'],['#0d3b3a','#07161a','#34d399'],['#2b1b4d','#0c0a1c','#a78bfa'],['#4a2a0b','#150c06','#fbbf24']];
 function svgBg(c){
-  const x=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><radialGradient id="m" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c[2]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[2]}" stop-opacity="0"/></radialGradient><pattern id="p" width="96" height="96" patternUnits="userSpaceOnUse"><path d="M48 0 60 36 96 48 60 60 48 96 36 60 0 48 36 36Z" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="1.5"/><circle cx="0" cy="0" r="3" fill="#fff" fill-opacity=".08"/></pattern></defs><rect width="1280" height="720" fill="url(#g)"/><rect width="1280" height="720" fill="url(#p)"/><circle cx="1010" cy="170" r="300" fill="url(#m)"/><circle cx="1010" cy="170" r="62" fill="${c[2]}" fill-opacity=".28"/><circle cx="1036" cy="156" r="56" fill="${c[1]}"/></svg>`;
+  const x=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><radialGradient id="m" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c[2]}" stop-opacity=".55"/><stop offset="1" stop-color="${c[2]}" stop-opacity="0"/></radialGradient><pattern id="p" width="96" height="96" patternUnits="userSpaceOnUse"><path d="M48 0 60 36 96 48 60 60 48 96 36 60 0 48 36 36Z" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="1.5"/><circle cx="0" cy="0" r="3" fill="#fff" fill-opacity=".08"/></pattern><mask id="cm"><rect width="1280" height="720" fill="#fff"/><circle cx="1040" cy="150" r="56" fill="#000"/></mask></defs><rect width="1280" height="720" fill="url(#g)"/><rect width="1280" height="720" fill="url(#p)"/><circle cx="1010" cy="170" r="300" fill="url(#m)"/><circle cx="1010" cy="170" r="64" fill="${c[2]}" fill-opacity=".5" mask="url(#cm)"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(x)}")`;
 }
 let bi=0,bt,bgUrls=[];
@@ -606,13 +679,16 @@ function drawSet(){
   $('tabs').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${S.tab===t[0]?'on':''}">${t[1]}</button>`).join('');
   const P=$('pane'),T=S.tab;
   if(T==='co'){
-    P.innerHTML=`<div class="note">يظهر الاسم والشعار أعلى الشاشة.</div>
-    <div class="row"><label>اسم الشركة</label><input data-ck="name" value="${esc(S.company.name)}"></div>
-    <div class="row"><label>هاتف أرضي (اختياري)</label><input data-ck="landline" value="${esc(S.company.landline||'')}" dir="ltr" placeholder="مثال: 06 123 4567"></div>
-    <div class="row"><label>موبايل</label><input data-ck="mobile" value="${esc(S.company.mobile||'')}" dir="ltr" placeholder="مثال: 079 123 4567"></div>
-    <div class="row"><label>CliQ (الاسم المستعار)</label><input data-ck="cliq" value="${esc(S.company.cliq||'')}" dir="ltr" placeholder="مثال: ALQARAMSEH"></div>
-    <div class="note">اترك أي حقل فارغاً ليختفي من الشاشة.</div>
-    <div class="row"><label>الشعار</label>${S.company.logo?`<img class="th" src="${S.company.logo}">`:'<span class="note">لا يوجد</span>'}<input type="file" id="clogof" accept="image/*"><button class="ok" data-a="setclogo">رفع الشعار</button>${S.company.logo?'<button class="x" data-a="delclogo">إزالة</button>':''}</div>`;
+    const c=S.company,v=x=>x&&String(x).trim()?esc(String(x).trim()):'—';
+    P.innerHTML=`<div class="note">ترتيب الشريط العلوي على الشاشة (من اليمين إلى اليسار):</div>
+    <div class="hv"><div class="hvb"><small>اسم الشركة</small>${v(c.name)}</div><div class="hvb"><small>هاتف أرضي (أعلى)</small>${v(c.landline)}<small>موبايل (أسفل)</small>${v(c.mobile)}</div><div class="hvb"><small>الشعار</small>${c.logo?'✓':'—'}</div><div class="hvb g"><small>CLIQ / NAME</small>${v(c.cliq)}<br>${v(c.cliqName)}</div><div class="hvb"><small>الساعة والتاريخ</small>●</div></div>
+    <div class="row"><label>اسم الشركة</label><input data-ck="name" value="${esc(c.name)}"></div>
+    <div class="row"><label>هاتف أرضي (أعلى الأرقام)</label><input data-ck="landline" value="${esc(c.landline||'')}" dir="ltr" placeholder="مثال: 06 123 4567"></div>
+    <div class="row"><label>موبايل (تحت الأرضي)</label><input data-ck="mobile" value="${esc(c.mobile||'')}" dir="ltr" placeholder="مثال: 079 123 4567"></div>
+    <div class="row"><label>CLIQ: الاسم المستعار</label><input data-ck="cliq" value="${esc(c.cliq||'')}" dir="ltr" placeholder="مثال: AMERCOM"></div>
+    <div class="row"><label>NAME: اسم صاحب الحساب</label><input data-ck="cliqName" value="${esc(c.cliqName||'')}" dir="ltr" placeholder="مثال: SHAHER COMPANY"></div>
+    <div class="note">اترك أي حقل فارغاً ليختفي من الشاشة. يظهر الاسم المستعار (CLIQ) وتحته اسم صاحب الحساب (NAME) بين الشعار والساعة.</div>
+    <div class="row"><label>الشعار</label>${c.logo?`<img class="th" src="${c.logo}">`:'<span class="note">لا يوجد</span>'}<input type="file" id="clogof" accept="image/*"><button class="ok" data-a="setclogo">رفع الشعار</button>${c.logo?'<button class="x" data-a="delclogo">إزالة</button>':''}</div>`;
   }
   if(T==='cur'){
     P.innerHTML=`<div class="note">«تلقائي»: سعر عالمي مع فرق الشراء/البيع. «يدوي»: السعر الذي تكتبه. «المركزي»: نشرة البنك المركزي الأردني الرسمية (الدولار واليورو والجنيه الإسترليني والفرنك السويسري والين) تُجلب تلقائياً داخل تطبيق الأندرويد فقط.</div>
@@ -638,15 +714,15 @@ function drawSet(){
     `<button class="ok" data-a="addad">+ إعلان جديد</button>`;
   }
   if(T==='par'){
-    P.innerHTML=`<div class="note">تتحرك الشعارات باستمرار في شريط أفقي أسفل اسم الشركة، وكل شعار تضيفه يدخل في الشريط تلقائياً.</div>
+    P.innerHTML=`<div class="note">تتحرك الشعارات باستمرار في شريط أفقي أسفل اسم الشركة. رتّبها بالأسهم ▲▼ (الأول في القائمة يظهر أولاً)، وأزل علامة «ظاهر» لإخفاء شريك دون حذفه.</div>
     <div class="row"><label>عنوان الشريط</label><input data-k="partnersLabel" value="${esc(S.partnersLabel||'')}" placeholder="مثال: شركاؤنا (اتركه فارغاً لإخفائه)"></div>
     <div class="row"><label>اتجاه الحركة</label><select data-k="partnerUp"><option value="1"${S.partnerUp?' selected':''}>من اليمين إلى اليسار</option><option value="0"${S.partnerUp?'':' selected'}>من اليسار إلى اليمين</option></select>
     <label style="min-width:0">السرعة</label><select data-k="partnerSpeed">${[[50,'بطيء'],[90,'متوسط'],[140,'سريع']].map(o=>`<option value="${o[0]}"${S.partnerSpeed==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>`+
-    S.partners.map((p,i)=>`<div class="row"><img class="th" src="${p.logo}"><input data-i="${i}" data-pf="name" value="${esc(p.name)}" placeholder="اسم الشريك"><button class="x" data-a="delpar" data-i="${i}">حذف</button></div>`).join('')+
+    S.partners.map((p,i)=>`<div class="row"><img class="th" src="${p.logo}"><input data-i="${i}" data-pf="name" value="${esc(p.name)}" placeholder="اسم الشريك"><label style="min-width:0;display:flex;align-items:center;gap:6px"><input type="checkbox" data-i="${i}" data-pf="show"${p.hide?'':' checked'}>ظاهر</label><button class="g" data-a="pup" data-i="${i}">▲</button><button class="g" data-a="pdn" data-i="${i}">▼</button><button class="x" data-a="delpar" data-i="${i}">حذف</button></div>`).join('')+
     `<h3>إضافة شريك</h3><div class="row"><input type="text" id="pname" placeholder="اسم الشريك"><input type="file" id="plogo" accept="image/*" multiple><button class="ok" data-a="addpar">إضافة</button></div><div class="note">يمكن اختيار عدة شعارات دفعة واحدة (يؤخذ الاسم من اسم الملف إن تُرك الحقل فارغاً). يُصغَّر الشعار تلقائياً لتوفير الذاكرة.</div>`;
   }
   if(T==='adh'){
-    const A=S.adhan,vo=(sel)=>`<option value="tone"${sel==='tone'?' selected':''}>نغمة تنبيه بسيطة</option>`+A.voices.map(v=>`<option value="${v.id}"${sel===v.id?' selected':''}>${esc(v.name)}</option>`).join('');
+    const A=S.adhan,vo=(sel,same)=>(same?`<option value=""${!sel?' selected':''}>نفس الصوت العام</option>`:'')+`<option value="default"${sel==='default'?' selected':''}>${DEFAULT_ADHAN_NAME}</option><option value="tone"${sel==='tone'?' selected':''}>نغمة تنبيه بسيطة</option>`+A.voices.map(v=>`<option value="${v.id}"${sel===v.id?' selected':''}>${esc(v.name)}</option>`).join('');
     P.innerHTML=`<h3>المدينة (تُحسب المواقيت حسب موقعها)</h3>
     <div class="row"><label>المدينة (إنجليزي)</label><input data-k="city" value="${esc(S.city)}"><label style="min-width:0">الدولة</label><input data-k="country" value="${esc(S.country)}"></div>
     <div class="row"><label>طريقة الحساب</label><select data-k="method">${[[3,'رابطة العالم الإسلامي'],[23,'أوقاف الأردن'],[4,'أم القرى'],[5,'الهيئة المصرية'],[2,'أمريكا الشمالية'],[9,'الكويت'],[10,'قطر'],[13,'ديانت تركيا']].map(o=>`<option value="${o[0]}"${S.method==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
@@ -655,12 +731,13 @@ function drawSet(){
     <h3>الأذان</h3>
     <div class="row"><label>تشغيل الأذان تلقائياً</label><input type="checkbox" data-ak="on"${A.on?' checked':''}></div>
     <div class="row"><label>صوت المؤذن</label><select data-ak="voice">${vo(A.voice)}</select></div>
-    <div class="row"><label>صوت أذان الفجر</label><select data-ak="fajr"><option value="">نفس الصوت العام</option>${A.voices.map(v=>`<option value="${v.id}"${A.fajr===v.id?' selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+    <div class="row"><label>صوت أذان الفجر</label><select data-ak="fajr">${vo(A.fajr,true)}</select></div>
     <div class="row"><label>مستوى الصوت</label><input type="range" min="0.1" max="1" step="0.1" data-ak="vol" value="${A.vol}"><label style="min-width:0">تقديم/تأخير (دقيقة)</label><input type="number" data-ak="offset" value="${A.offset}"></div>
     <div class="row"><button data-a="testad">▶ تجربة الأذان</button><button class="g" data-a="stopad">■ إيقاف</button></div>
+    <div class="note" id="adlog">${REMOTE?'تظهر نتيجة التجربة على شاشة التلفاز.':adLogText()}</div>
     <h3>إضافة مؤذن</h3>
     <div class="row"><input type="text" id="vname" placeholder="اسم المؤذن"><input type="file" id="vfile" accept="audio/*"><button class="ok" data-a="addvf">رفع ملف</button></div>
-    <div class="row"><input type="text" id="vurl" placeholder="أو رابط ملف mp3 مباشر"><button class="ok" data-a="addvu">إضافة رابط</button></div>
+    <div class="row"><input type="text" id="vurl" placeholder="أو رابط مباشر لملف صوت mp3 (يبدأ بـ https://)" style="direction:ltr"><button class="ok" data-a="addvu">إضافة رابط</button></div>
     <div class="row">`+A.voices.map(v=>`<span class="badge">${esc(v.name)} ${v.url?'🌐':'💾'} <button class="x" style="padding:0 8px;font-size:14px" data-a="delv" data-id="${v.id}">×</button></span>`).join(' ')+`</div>`;
   }
   if(T==='gen'){
@@ -688,7 +765,7 @@ $('pane').addEventListener('change',e=>{
   else if(d.k){S[d.k]=t.type==='checkbox'?t.checked:t.tagName==='SELECT'||t.type==='number'||t.type==='range'?num(t.value,S[d.k]):t.value}
   else if(d.ak){S.adhan[d.ak]=t.type==='checkbox'?t.checked:(t.type==='number'||t.type==='range'?num(t.value,0):t.value)}
   else if(d.af==='on'||d.af==='text'){S.ads[d.i][d.af]=t.type==='checkbox'?t.checked:t.value}
-  else if(d.pf){S.partners[d.i].name=t.value}
+  else if(d.pf){if(d.pf==='show')S.partners[d.i].hide=!t.checked;else S.partners[d.i].name=t.value}
   else if(d.f){
     const c=S.cur[d.i];
     if(d.f==='mode'){if(t.value==='manual'){const v=vals(c);c.buy=v[0];c.sell=v[1]}c.mode=t.value;drawSet()}
@@ -736,24 +813,40 @@ $('pane').addEventListener('click',async e=>{
   if(a==='addad')S.ads.push({id:uid(),text:'',on:true});
   if(a==='delad')S.ads.splice(i,1);
   if(a==='delpar')S.partners.splice(i,1);
+  if(a==='pup'&&i>0)[S.partners[i-1],S.partners[i]]=[S.partners[i],S.partners[i-1]];
+  if(a==='pdn'&&i<S.partners.length-1)[S.partners[i+1],S.partners[i]]=[S.partners[i],S.partners[i+1]];
   if(a==='addpar'){
     const fs=[...$('plogo').files];if(!fs.length){msg('اختر صورة الشعار');return}
     for(const f of fs)S.partners.push({id:uid(),name:(fs.length===1&&$('pname').value.trim())||f.name.replace(/\.[^.]+$/,''),logo:await shrink(f)});
   }
   if(a==='addvf'){
     const f=$('vfile').files[0];if(!f){msg('اختر ملف صوت');return}
-    const id=uid(),nm=$('vname').value.trim()||f.name;
+    const id=uid(),nm=$('vname').value.trim()||f.name.replace(/\.[^.]+$/,'');
+    msg('جاري التحقق من الملف…');
     try{
-      if(REMOTE)S.adhan.voices.push({id,name:nm,url:await upload(f,f.name)});
-      else{await idb('put',f,id);S.adhan.voices.push({id,name:nm})}
-    }catch{msg('تعذر رفع الملف');return}
+      const blob=new Blob([await f.arrayBuffer()],{type:mimeOf(f)}); // نسخ المحتوى + تحديد نوعه صراحة
+      const u=URL.createObjectURL(blob),pr=await probeAudio(u);URL.revokeObjectURL(u);
+      if(!pr.ok){msg('تعذر قراءة الملف: '+audioErr(pr.code));return}
+      if(REMOTE)S.adhan.voices.push({id,name:nm,url:await upload(blob,f.name)});
+      else{
+        if(await idb('put',blob,id)===undefined){msg('تعذر حفظ الملف في ذاكرة الجهاز');return}
+        const back=await idb('get',id);if(!back||!back.size){msg('تعذر حفظ الملف في ذاكرة الجهاز');return}
+        S.adhan.voices.push({id,name:nm});
+      }
+      KM='تمت إضافة «'+nm+'» ✓ مدة الملف '+fmtDur(pr.dur)+' — اختره من «صوت المؤذن»';
+    }catch(e){msg('تعذر رفع الملف: '+((e&&e.message)||''));return}
   }
   if(a==='addvu'){
-    const u=$('vurl').value.trim();if(!/^https?:\/\//.test(u)){msg('رابط غير صالح');return}
+    const u=$('vurl').value.trim();
+    if(!/^https?:\/\//i.test(u)){msg('الرابط يجب أن يبدأ بـ https://');return}
+    msg('جاري التحقق من الرابط…');
+    const pr=await probeAudio(u);
+    if(!pr.ok){msg('لا يمكن استخدام هذا الرابط: '+audioErr(pr.code));return}
     S.adhan.voices.push({id:uid(),name:$('vname').value.trim()||'مؤذن (رابط)',url:u});
+    KM='تمت إضافة الرابط ✓ مدة الملف '+fmtDur(pr.dur)+' — اختره من «صوت المؤذن»';
   }
-  if(a==='delv'){const id=b.dataset.id;S.adhan.voices=S.adhan.voices.filter(v=>v.id!==id);idb('delete',id);if(S.adhan.voice===id)S.adhan.voice='tone';if(S.adhan.fajr===id)S.adhan.fajr=''}
-  if(a==='testad'){if(REMOTE)api('/api/cmd?c=testadhan',{method:'POST'});else playAdhan(false,true);return}
+  if(a==='delv'){const id=b.dataset.id;S.adhan.voices=S.adhan.voices.filter(v=>v.id!==id);idb('delete',id);if(S.adhan.voice===id)S.adhan.voice='default';if(S.adhan.fajr===id)S.adhan.fajr=''}
+  if(a==='testad'){if(REMOTE)api('/api/cmd?c=testadhan',{method:'POST'});else testAdhan();return}
   if(a==='stopad'){if(REMOTE)api('/api/cmd?c=stopadhan',{method:'POST'});else stopAdhan();return}
   if(a==='export'){const ex=JSON.stringify(Object.assign({},S,{pw:undefined}));if(window.Android&&Android.saveBackup){msg(Android.saveBackup(ex));return}const u=URL.createObjectURL(new Blob([ex],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='tv_board_backup.json';l.click();return}
   if(a==='import'){
@@ -761,7 +854,7 @@ $('pane').addEventListener('click',async e=>{
     try{const keep=S.pw;S=Object.assign(structuredClone(DEF),JSON.parse(await f.text()));S.pw=keep;save();msg('تم الاستيراد ✓')}catch{msg('ملف غير صالح')}
   }
   if(a==='reset'){if(confirm('استعادة كل الإعدادات الافتراضية؟')){S=structuredClone(DEF)}else return}
-  save();drawSet();
+  save();if(KM){msg(KM);KM=''}drawSet();
 });
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.tab;drawSet();document.querySelector(`[data-tab="${S.tab}"]`).focus()}});
 function shrink(f){return new Promise((r,j)=>{const im=new Image();im.onerror=j;im.onload=()=>{const k=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/png'))};im.src=URL.createObjectURL(f)})}
@@ -809,7 +902,7 @@ window.applyRemote=j=>{ // يستدعيها التطبيق عند وصول إع�
     if($('mb').classList.contains('open'))drawSet();
   }catch(e){}
 };
-window.remoteCmd=c=>{if(c==='testadhan')playAdhan(false,true);if(c==='stopadhan')stopAdhan()};
+window.remoteCmd=c=>{if(c==='testadhan')testAdhan();if(c==='stopadhan')stopAdhan()};
 
 /* ---------- التشغيل ---------- */
 if(REMOTE){remoteInit()}else{
